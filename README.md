@@ -1,36 +1,126 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# tex2img
 
-## Getting Started
+A local web app for rendering LaTeX snippets (equations, tables, TikZ diagrams) to PNG or SVG images. Type LaTeX in a code editor, hit render, and get a downloadable image.
 
-First, run the development server:
+Uses your local MacTeX installation for compilation, so you get full Overleaf-level package compatibility — booktabs, amsmath, tikz, siunitx, pgfplots, and everything else.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Prerequisites
+
+- **Node.js** 18+
+- **MacTeX** (or TeX Live) — provides `pdflatex`, `xelatex`, `lualatex`, `dvisvgm`
+- **Ghostscript** — provides `gs` for PDF-to-PNG conversion
+
+```sh
+# Install MacTeX
+brew install --cask mactex
+
+# Install Ghostscript
+brew install ghostscript
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```sh
+npm install
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open http://localhost:3000.
 
-## Learn More
+## How It Works
 
-To learn more about Next.js, take a look at the following resources:
+```
+LaTeX snippet
+  → wrap in \documentclass[preview]{standalone} + selected packages
+  → write temp .tex file
+  → pdflatex/xelatex/lualatex (30s timeout, -no-shell-escape)
+  → PDF → SVG (dvisvgm) or PNG (ghostscript)
+  → return base64 image to browser
+  → cleanup temp dir
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Everything runs locally. Nothing is sent to the internet.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Features
 
-## Deploy on Vercel
+- **CodeMirror 6** editor with LaTeX syntax highlighting
+- **Ctrl+Enter** to render
+- **3 TeX engines**: pdflatex, xelatex, lualatex
+- **PNG or SVG** output
+- **DPI selection**: 150 / 300 / 600 (PNG only)
+- **Transparent background** toggle (PNG only)
+- **30+ packages** organized by category with sensible defaults
+- **6 example templates**: Euler's identity, Maxwell's equations, booktabs table, matrices, TikZ flowchart, SI units
+- **Download and copy** rendered images
+- **Error console** with LaTeX log output
+- **Binary status indicator** showing detected tools
+- **localStorage** persistence of all preferences and last code
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Supported Packages
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Category | Packages |
+|---|---|
+| Math | amsmath, amssymb, amsthm, mathtools, physics, bm |
+| Tables | booktabs, array, tabularx, multirow, longtable, makecell, dcolumn |
+| Colors | xcolor (table, dvipsnames) |
+| Units | siunitx |
+| Graphics | graphicx, tikz, pgfplots |
+| Typography | fontenc, inputenc, microtype |
+| Code | listings, fancyvrb |
+| Misc | hyperref, float, caption, adjustbox |
+
+## API
+
+### POST /api/render
+
+Compile LaTeX and return a rendered image.
+
+**Request:**
+
+```json
+{
+  "latex": "\\[ e^{i\\pi} + 1 = 0 \\]",
+  "packages": ["amsmath", "amssymb"],
+  "engine": "pdflatex",
+  "outputFormat": "png",
+  "dpi": 300,
+  "transparentBg": true
+}
+```
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "image": "<base64>",
+  "mimeType": "image/png",
+  "log": "..."
+}
+```
+
+### GET /api/status
+
+Check which LaTeX binaries are available.
+
+```json
+{
+  "pdflatex": "/Library/TeX/texbin/pdflatex",
+  "xelatex": "/Library/TeX/texbin/xelatex",
+  "lualatex": "/Library/TeX/texbin/lualatex",
+  "gs": "/opt/homebrew/bin/gs",
+  "dvisvgm": "/Library/TeX/texbin/dvisvgm"
+}
+```
+
+## Security
+
+- `-no-shell-escape` prevents LaTeX from executing system commands
+- `\write18` and related commands are rejected before compilation
+- Input capped at 50,000 characters
+- Concurrency limited to 3 simultaneous compilations
+- Temp directories are cleaned up after each render
+
+## Stack
+
+Next.js (App Router, TypeScript, Tailwind CSS), shadcn/ui, CodeMirror 6, MacTeX, Ghostscript
