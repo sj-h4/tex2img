@@ -84,4 +84,18 @@ export const exampleSnippets: ExampleSnippet[] = [
 \\end{tabular}`,
     packages: ["amsmath", "amssymb", "booktabs", "siunitx"],
   },
+  {
+    name: "CJK Text",
+    description: "Chinese, Japanese, and Korean characters",
+    latex: `\\begin{tabular}{ll}
+  \\toprule
+  Language & Sample \\\\
+  \\midrule
+  中文 & 天地玄黄，宇宙洪荒。 \\\\
+  日本語 & 吾輩は猫である。名前はまだ無い。 \\\\
+  한국어 & 빛이 있으라 하시니 빛이 있었고 \\\\
+  \\bottomrule
+\\end{tabular}`,
+    packages: ["amsmath", "amssymb", "booktabs", "xeCJK"],
+  },
 ];

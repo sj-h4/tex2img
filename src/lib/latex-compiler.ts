@@ -54,22 +54,45 @@ function validateLatex(latex: string): string | null {
   return null;
 }
 
-function buildTexDocument(latex: string, packages: string[]): string {
+// Packages that are incompatible with XeLaTeX/LuaLaTeX
+const PDFTEX_ONLY_PACKAGES = new Set(["fontenc", "inputenc"]);
+
+function buildTexDocument(latex: string, packages: string[], engine: TexEngine): string {
+  const isUnicodeEngine = engine === "xelatex" || engine === "lualatex";
+  const hasCJK = packages.includes("xeCJK");
+
   const pkgMap = new Map(
     packageCategories
       .flatMap((c) => c.packages)
       .map((p) => [p.name, p])
   );
 
-  const pkgLines = packages.map((name) => {
+  const pkgLines: string[] = [];
+  for (const name of packages) {
+    // Skip pdflatex-only packages when using a Unicode engine
+    if (isUnicodeEngine && PDFTEX_ONLY_PACKAGES.has(name)) continue;
+    // xeCJK is handled separately below with font configuration
+    if (name === "xeCJK") continue;
+
     const def = pkgMap.get(name);
     const opts = def?.options ? `[${def.options}]` : "";
-    return `\\usepackage${opts}{${name}}`;
-  });
+    pkgLines.push(`\\usepackage${opts}{${name}}`);
+  }
+
+  // CJK setup: xeCJK package + system font configuration
+  const cjkLines: string[] = [];
+  if (hasCJK) {
+    cjkLines.push("\\usepackage{xeCJK}");
+    cjkLines.push("\\xeCJKsetup{AutoFakeBold=true}");
+    cjkLines.push("\\setCJKmainfont{Hiragino Mincho ProN}");
+    cjkLines.push("\\setCJKsansfont{Hiragino Kaku Gothic ProN}");
+    cjkLines.push("\\setCJKmonofont{Hiragino Kaku Gothic ProN}");
+  }
 
   return [
     "\\documentclass[preview,border=2pt]{standalone}",
     ...pkgLines,
+    ...cjkLines,
     "\\begin{document}",
     latex,
     "\\end{document}",
@@ -175,7 +198,7 @@ export async function compileLatex(
     await mkdir(tempDir, { recursive: true });
 
     // Write .tex file
-    const document = buildTexDocument(latex, packages);
+    const document = buildTexDocument(latex, packages, engine);
     await writeFile(texFile, document, "utf-8");
 
     // Compile

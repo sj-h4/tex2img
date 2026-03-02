@@ -65,6 +65,15 @@ export const packageCategories: PackageCategory[] = [
     ],
   },
   {
+    category: "CJK",
+    packages: [
+      {
+        name: "xeCJK",
+        description: "Chinese/Japanese/Korean support (requires XeLaTeX)",
+      },
+    ],
+  },
+  {
     category: "Misc",
     packages: [
       { name: "hyperref", description: "Hyperlinks" },

@@ -85,6 +85,14 @@ export default function Home() {
     setTransparentBg(prefs.transparentBg);
   }, []);
 
+  // Auto-switch to XeLaTeX when CJK package is selected
+  useEffect(() => {
+    if (packages.includes("xeCJK") && engine === "pdflatex") {
+      setEngine("xelatex");
+      toast.info("Switched to XeLaTeX (required for CJK)");
+    }
+  }, [packages, engine]);
+
   // Save prefs on change (debounced)
   useEffect(() => {
     const t = setTimeout(() => {
