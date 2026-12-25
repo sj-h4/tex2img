@@ -15,3 +15,13 @@ Use Node.js 22 and run `npm ci`, then `npm run dev`. Open http://localhost:3000.
 Select **Settings → Pages → Build and deployment → Source → GitHub Actions** in the repository. Push to `main` or run **Deploy GitHub Pages** manually. The workflow reads the site path from GitHub Pages and publishes the static `out/` folder.
 
 For a local production build run `npm run build`. To host under a subdirectory use `PAGES_BASE_PATH=/tex2img npm run build` and serve `out/` at that path.
+
+## DLBook notation
+
+Enable **DLBook notation** in the toolbar, then render an expression such as
+
+```tex
+\E_{\rvx \sim \pdata}\left[\softmax(\mW \rvx + \vb)\right]
+```
+
+The checkbox defaults to off and is saved in this browser. The bundled macros adapt [Goodfellow's math commands](https://github.com/goodfeli/dlbook_notation/blob/master/math_commands.tex) for MathJax. Tensor letters use sans-serif type. Document references, captions and manual line breaks are outside the math renderer's scope.

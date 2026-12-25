@@ -1,3 +1,6 @@
+import { dlbookMacros } from "./dlbook";
+import "mathjax-full/js/input/tex/configmacros/ConfigMacrosConfiguration";
+import "mathjax-full/js/input/tex/boldsymbol/BoldsymbolConfiguration";
 import { mathjax } from "mathjax-full/js/mathjax";
 import { TeX } from "mathjax-full/js/input/tex";
 import "mathjax-full/js/input/tex/ams/AmsConfiguration";
@@ -16,9 +19,10 @@ function unwrap(source: string) {
   return s;
 }
 
-export async function renderMath({ latex, outputFormat, dpi, transparentBg }: RenderRequest) {
+export async function renderMath({ latex, outputFormat, dpi, transparentBg, dlbook }: RenderRequest) {
   const input = new TeX({
-    packages: ["base", "ams"],
+    packages: dlbook ? ["base", "ams", "boldsymbol", "configmacros"] : ["base", "ams"],
+    ...(dlbook && { macros: dlbookMacros }),
     formatError: (_jax: TeX<unknown, unknown, unknown>, error: Error) => {
       throw new Error(error.message);
     },

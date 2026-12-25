@@ -16,6 +16,7 @@ interface Prefs {
   outputFormat: OutputFormat;
   dpi: number;
   transparentBg: boolean;
+  dlbook: boolean;
 }
 
 function loadPrefs(): Prefs {
@@ -25,6 +26,7 @@ function loadPrefs(): Prefs {
       outputFormat: "png",
       dpi: 300,
       transparentBg: true,
+      dlbook: false,
     };
   }
   try {
@@ -36,6 +38,7 @@ function loadPrefs(): Prefs {
     outputFormat: "png",
     dpi: 300,
     transparentBg: true,
+    dlbook: false,
   };
 }
 
@@ -52,6 +55,7 @@ export default function Home() {
   const [outputFormat, setOutputFormat] = useState<OutputFormat>("png");
   const [dpi, setDpi] = useState(300);
   const [transparentBg, setTransparentBg] = useState(true);
+  const [dlbook, setDlbook] = useState(false);
 
   const [previewState, setPreviewState] = useState<PreviewState>("idle");
   const [image, setImage] = useState<string | null>(null);
@@ -67,15 +71,16 @@ export default function Home() {
     setOutputFormat(prefs.outputFormat);
     setDpi(prefs.dpi);
     setTransparentBg(prefs.transparentBg);
+    setDlbook(prefs.dlbook ?? false);
   }, []);
 
   // Save prefs on change (debounced)
   useEffect(() => {
     const t = setTimeout(() => {
-      savePrefs({ latex, outputFormat, dpi, transparentBg });
+      savePrefs({ latex, outputFormat, dpi, transparentBg, dlbook });
     }, 500);
     return () => clearTimeout(t);
-  }, [latex, outputFormat, dpi, transparentBg]);
+  }, [latex, outputFormat, dpi, transparentBg, dlbook]);
 
   const render = useCallback(async () => {
     if (!latex.trim()) {
@@ -95,7 +100,7 @@ export default function Home() {
 
     try {
       const { renderMath } = await import("@/lib/render");
-      const result = await renderMath({ latex, outputFormat, dpi, transparentBg });
+      const result = await renderMath({ latex, outputFormat, dpi, transparentBg, dlbook });
       setImage(result.image);
       setMimeType(result.mimeType);
       setPreviewState("success");
@@ -106,7 +111,7 @@ export default function Home() {
       if (timerRef.current) clearInterval(timerRef.current);
       timerRef.current = null;
     }
-  }, [latex, outputFormat, dpi, transparentBg]);
+  }, [latex, outputFormat, dpi, transparentBg, dlbook]);
 
   const handleDownload = useCallback(() => {
     if (!image || !mimeType) return;
@@ -163,6 +168,8 @@ export default function Home() {
         outputFormat={outputFormat}
         dpi={dpi}
         transparentBg={transparentBg}
+        dlbook={dlbook}
+        onDlbookChange={setDlbook}
         loading={previewState === "loading"}
         onFormatChange={setOutputFormat}
         onDpiChange={setDpi}

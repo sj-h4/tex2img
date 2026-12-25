@@ -5,6 +5,7 @@ export interface RenderRequest {
   outputFormat: OutputFormat;
   dpi: number;
   transparentBg: boolean;
+  dlbook: boolean;
 }
 
 export interface ExampleSnippet {

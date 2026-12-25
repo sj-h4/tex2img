@@ -17,10 +17,12 @@ interface ToolbarProps {
   outputFormat: OutputFormat;
   dpi: number;
   transparentBg: boolean;
+  dlbook: boolean;
   loading: boolean;
   onFormatChange: (format: OutputFormat) => void;
   onDpiChange: (dpi: number) => void;
   onTransparentBgChange: (transparent: boolean) => void;
+  onDlbookChange: (enabled: boolean) => void;
   onRender: () => void;
 }
 
@@ -28,6 +30,8 @@ export function Toolbar({
   outputFormat,
   dpi,
   transparentBg,
+  dlbook,
+  onDlbookChange,
   loading,
   onFormatChange,
   onDpiChange,
@@ -77,6 +81,15 @@ export function Toolbar({
           </label>
         </>
       )}
+
+      <label className="flex items-center gap-1.5 cursor-pointer text-xs">
+        <Checkbox
+          aria-label="DLBook notation"
+          checked={dlbook}
+          onCheckedChange={(v) => onDlbookChange(v === true)}
+        />
+        DLBook notation
+      </label>
 
       <div className="flex-1" />
 
