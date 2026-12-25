@@ -10,7 +10,7 @@ import {
 import { exampleSnippets } from "@/lib/templates";
 
 interface ExampleSnippetsProps {
-  onSelect: (latex: string, packages: string[]) => void;
+  onSelect: (latex: string) => void;
 }
 
 export function ExampleSnippets({ onSelect }: ExampleSnippetsProps) {
@@ -18,7 +18,7 @@ export function ExampleSnippets({ onSelect }: ExampleSnippetsProps) {
     <Select
       onValueChange={(idx) => {
         const snippet = exampleSnippets[Number(idx)];
-        if (snippet) onSelect(snippet.latex, snippet.packages);
+        if (snippet) onSelect(snippet.latex);
       }}
     >
       <SelectTrigger className="w-[200px] h-8 text-xs">

@@ -11,15 +11,13 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
-import type { TexEngine, OutputFormat } from "@/types";
+import type { OutputFormat } from "@/types";
 
 interface ToolbarProps {
-  engine: TexEngine;
   outputFormat: OutputFormat;
   dpi: number;
   transparentBg: boolean;
   loading: boolean;
-  onEngineChange: (engine: TexEngine) => void;
   onFormatChange: (format: OutputFormat) => void;
   onDpiChange: (dpi: number) => void;
   onTransparentBgChange: (transparent: boolean) => void;
@@ -27,12 +25,10 @@ interface ToolbarProps {
 }
 
 export function Toolbar({
-  engine,
   outputFormat,
   dpi,
   transparentBg,
   loading,
-  onEngineChange,
   onFormatChange,
   onDpiChange,
   onTransparentBgChange,
@@ -40,18 +36,6 @@ export function Toolbar({
 }: ToolbarProps) {
   return (
     <div className="flex flex-wrap items-center gap-3 border-b px-3 py-2">
-      {/* Engine selector */}
-      <Select value={engine} onValueChange={(v) => onEngineChange(v as TexEngine)}>
-        <SelectTrigger className="w-[130px] h-8 text-xs">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="pdflatex">pdflatex</SelectItem>
-          <SelectItem value="xelatex">xelatex</SelectItem>
-          <SelectItem value="lualatex">lualatex</SelectItem>
-        </SelectContent>
-      </Select>
-
       {/* Format toggle */}
       <Tabs
         value={outputFormat}
