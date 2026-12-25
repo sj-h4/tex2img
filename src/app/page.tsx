@@ -5,20 +5,14 @@ import { toast } from "sonner";
 import { Separator } from "@/components/ui/separator";
 import { LatexEditor } from "@/components/LatexEditor";
 import { PreviewPanel } from "@/components/PreviewPanel";
-import { ErrorConsole } from "@/components/ErrorConsole";
-import { PackageSelector } from "@/components/PackageSelector";
 import { Toolbar } from "@/components/Toolbar";
 import { ExampleSnippets } from "@/components/ExampleSnippets";
-import { StatusIndicator } from "@/components/StatusIndicator";
-import { defaultPackages } from "@/lib/packages";
-import type { TexEngine, OutputFormat, RenderResponse } from "@/types";
+import type { OutputFormat } from "@/types";
 
 const LS_KEY = "tex2img-prefs";
 
 interface Prefs {
   latex: string;
-  packages: string[];
-  engine: TexEngine;
   outputFormat: OutputFormat;
   dpi: number;
   transparentBg: boolean;
@@ -28,8 +22,6 @@ function loadPrefs(): Prefs {
   if (typeof window === "undefined") {
     return {
       latex: "\\[ e^{i\\pi} + 1 = 0 \\]",
-      packages: defaultPackages,
-      engine: "pdflatex",
       outputFormat: "png",
       dpi: 300,
       transparentBg: true,
@@ -41,8 +33,6 @@ function loadPrefs(): Prefs {
   } catch {}
   return {
     latex: "\\[ e^{i\\pi} + 1 = 0 \\]",
-    packages: defaultPackages,
-    engine: "pdflatex",
     outputFormat: "png",
     dpi: 300,
     transparentBg: true,
@@ -59,8 +49,6 @@ type PreviewState = "idle" | "loading" | "success" | "error";
 
 export default function Home() {
   const [latex, setLatex] = useState("");
-  const [packages, setPackages] = useState<string[]>(defaultPackages);
-  const [engine, setEngine] = useState<TexEngine>("pdflatex");
   const [outputFormat, setOutputFormat] = useState<OutputFormat>("png");
   const [dpi, setDpi] = useState(300);
   const [transparentBg, setTransparentBg] = useState(true);
@@ -69,8 +57,6 @@ export default function Home() {
   const [image, setImage] = useState<string | null>(null);
   const [mimeType, setMimeType] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [log, setLog] = useState<string | null>(null);
-  const [logOpen, setLogOpen] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -78,28 +64,18 @@ export default function Home() {
   useEffect(() => {
     const prefs = loadPrefs();
     setLatex(prefs.latex);
-    setPackages(prefs.packages);
-    setEngine(prefs.engine);
     setOutputFormat(prefs.outputFormat);
     setDpi(prefs.dpi);
     setTransparentBg(prefs.transparentBg);
   }, []);
 
-  // Auto-switch to XeLaTeX when CJK package is selected
-  useEffect(() => {
-    if (packages.includes("xeCJK") && engine === "pdflatex") {
-      setEngine("xelatex");
-      toast.info("Switched to XeLaTeX (required for CJK)");
-    }
-  }, [packages, engine]);
-
   // Save prefs on change (debounced)
   useEffect(() => {
     const t = setTimeout(() => {
-      savePrefs({ latex, packages, engine, outputFormat, dpi, transparentBg });
+      savePrefs({ latex, outputFormat, dpi, transparentBg });
     }, 500);
     return () => clearTimeout(t);
-  }, [latex, packages, engine, outputFormat, dpi, transparentBg]);
+  }, [latex, outputFormat, dpi, transparentBg]);
 
   const render = useCallback(async () => {
     if (!latex.trim()) {
@@ -107,9 +83,9 @@ export default function Home() {
       return;
     }
 
+    if (timerRef.current) return;
     setPreviewState("loading");
     setError(null);
-    setLog(null);
     setElapsed(0);
 
     const start = Date.now();
@@ -118,32 +94,19 @@ export default function Home() {
     }, 1000);
 
     try {
-      const res = await fetch("/api/render", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ latex, packages, engine, outputFormat, dpi, transparentBg }),
-      });
-
-      const data: RenderResponse = await res.json();
-      setLog(data.log ?? null);
-
-      if (data.success && data.image && data.mimeType) {
-        setImage(data.image);
-        setMimeType(data.mimeType);
-        setPreviewState("success");
-        setLogOpen(false);
-      } else {
-        setError(data.error ?? "Unknown error");
-        setPreviewState("error");
-        setLogOpen(true);
-      }
+      const { renderMath } = await import("@/lib/render");
+      const result = await renderMath({ latex, outputFormat, dpi, transparentBg });
+      setImage(result.image);
+      setMimeType(result.mimeType);
+      setPreviewState("success");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Network error");
+      setError(err instanceof Error ? err.message : "Rendering failed");
       setPreviewState("error");
     } finally {
       if (timerRef.current) clearInterval(timerRef.current);
+      timerRef.current = null;
     }
-  }, [latex, packages, engine, outputFormat, dpi, transparentBg]);
+  }, [latex, outputFormat, dpi, transparentBg]);
 
   const handleDownload = useCallback(() => {
     if (!image || !mimeType) return;
@@ -174,7 +137,7 @@ export default function Home() {
         ]);
       } else {
         // SVG: copy as text
-        const text = atob(image);
+        const text = new TextDecoder().decode(Uint8Array.from(atob(image), c => c.charCodeAt(0)));
         await navigator.clipboard.writeText(text);
       }
       toast.success("Copied to clipboard!");
@@ -183,15 +146,6 @@ export default function Home() {
     }
   }, [image, mimeType]);
 
-  const handleExample = useCallback(
-    (exLatex: string, exPackages: string[]) => {
-      setLatex(exLatex);
-      // Merge example packages with current selection
-      setPackages((prev) => [...new Set([...prev, ...exPackages])]);
-    },
-    []
-  );
-
   return (
     <div className="flex h-screen flex-col">
       {/* Header */}
@@ -199,19 +153,17 @@ export default function Home() {
         <div className="flex items-center gap-3">
           <h1 className="text-lg font-bold tracking-tight">tex2img</h1>
           <Separator orientation="vertical" className="h-5" />
-          <ExampleSnippets onSelect={handleExample} />
+          <ExampleSnippets onSelect={setLatex} />
         </div>
-        <StatusIndicator />
+        <span className="text-xs text-muted-foreground">MathJax · Math only</span>
       </header>
 
       {/* Toolbar */}
       <Toolbar
-        engine={engine}
         outputFormat={outputFormat}
         dpi={dpi}
         transparentBg={transparentBg}
         loading={previewState === "loading"}
-        onEngineChange={setEngine}
         onFormatChange={setOutputFormat}
         onDpiChange={setDpi}
         onTransparentBgChange={setTransparentBg}
@@ -220,14 +172,6 @@ export default function Home() {
 
       {/* Main content */}
       <div className="flex flex-1 overflow-hidden">
-        {/* Package sidebar */}
-        <aside className="w-56 shrink-0 border-r overflow-hidden">
-          <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b">
-            Packages
-          </div>
-          <PackageSelector selected={packages} onChange={setPackages} />
-        </aside>
-
         {/* Editor */}
         <div className="flex flex-1 flex-col overflow-hidden">
           <LatexEditor value={latex} onChange={setLatex} onRender={render} />
@@ -244,7 +188,6 @@ export default function Home() {
             onDownload={handleDownload}
             onCopy={handleCopy}
           />
-          <ErrorConsole log={log} open={logOpen} onOpenChange={setLogOpen} />
         </div>
       </div>
     </div>
